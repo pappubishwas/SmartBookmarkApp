@@ -4,7 +4,7 @@
 
 A real-time, secure bookmark manager built with **Next.js 15**, **Supabase**, and **Tailwind CSS**. This application allows users to sign in with Google, manage their private bookmarks, and see updates instantly across multiple devices without refreshing the page.
 
-**[🚀 View Live Demo]()** *(Replace with your actual Vercel link)*
+**[🚀 View Live Demo]()** *( https://smart-bookmark-app-nu-hazel.vercel.app/ )*
 
 ---
 
@@ -32,7 +32,7 @@ A real-time, secure bookmark manager built with **Next.js 15**, **Supabase**, an
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/your-username/smart-bookmark-app.git
+git clone https://github.com/pappubishwas/SmartBookmarkApp
 cd smart-bookmark-app
 
 ```
