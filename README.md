@@ -1,36 +1,124 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+---
 
-## Getting Started
+# 🔖 Smart Bookmark App
 
-First, run the development server:
+A real-time, secure bookmark manager built with **Next.js 15**, **Supabase**, and **Tailwind CSS**. This application allows users to sign in with Google, manage their private bookmarks, and see updates instantly across multiple devices without refreshing the page.
+
+**[🚀 View Live Demo]()** *(Replace with your actual Vercel link)*
+
+---
+
+## ✨ Features
+
+* **Google OAuth Authentication:** Secure passwordless login.
+* **Real-time Synchronization:** Adds and deletes appear instantly on all open tabs/devices using Supabase Realtime (WebSockets).
+* **Row Level Security (RLS):** Users can only view, edit, and delete their own bookmarks.
+* **Optimistic UI:** Interface updates immediately for a snappy user experience.
+* **Responsive Design:** Modern split-screen layout (Form + List) styled with Tailwind CSS.
+
+---
+
+## 🛠️ Tech Stack
+
+* **Framework:** Next.js 15 (App Router)
+* **Backend:** Supabase (PostgreSQL, Auth, Realtime)
+* **Styling:** Tailwind CSS + Lucide React Icons
+* **Deployment:** Vercel
+
+---
+
+## 🚀 Getting Started Locally
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/your-username/smart-bookmark-app.git
+cd smart-bookmark-app
+
+```
+
+### 2. Install dependencies
+
+```bash
+npm install
+
+```
+
+### 3. Environment Setup
+
+Create a `.env.local` file in the root directory and add your Supabase credentials:
+
+```env
+NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
+
+```
+
+### 4. Database Setup (Supabase)
+
+Run the following SQL in your Supabase SQL Editor to set up the table and security policies:
+
+```sql
+-- 1. Create Table
+create table bookmarks (
+  id uuid default gen_random_uuid() primary key,
+  created_at timestamp with time zone default timezone('utc'::text, now()) not null,
+  title text not null,
+  url text not null,
+  user_id uuid references auth.users not null default auth.uid()
+);
+
+-- 2. Enable Row Level Security (RLS)
+alter table bookmarks enable row level security;
+
+-- 3. Create Security Policies
+create policy "Users can view own bookmarks" on bookmarks for select using (auth.uid() = user_id);
+create policy "Users can insert own bookmarks" on bookmarks for insert with check (auth.uid() = user_id);
+create policy "Users can delete own bookmarks" on bookmarks for delete using (auth.uid() = user_id);
+
+-- 4. Enable Realtime & Delete Broadcasting
+alter publication supabase_realtime add table bookmarks;
+alter table bookmarks replica identity full; 
+
+```
+
+### 5. Run the App
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000]() in your browser.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 🧠 Challenges & Solutions
 
-## Learn More
+During development, I encountered several specific technical challenges. Here is how I solved them:
 
-To learn more about Next.js, take a look at the following resources:
+### 1. Real-time "Timeout" & Connection Limits
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+* **Problem:** Opening the app in multiple tabs or browsers caused the Supabase WebSocket connection to time out or disconnect frequently. This was caused by React (especially in Strict Mode) creating multiple Supabase clients, flooding the connection limit.
+* **Solution:** I implemented a **Singleton Pattern** for the Supabase client using `useState(() => createClient())`. This ensures only one WebSocket connection is established per browser tab, keeping the connection stable and efficient.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### 2. "Delete" Events Not Broadcasting
 
-## Deploy on Vercel
+* **Problem:** While adding bookmarks updated in real-time, deleting a bookmark did not reflect on other open tabs.
+* **Solution:** PostgreSQL does not send the `OLD` row data (which contains the ID needed to identify what to delete) by default to save resources. I ran `ALTER TABLE bookmarks REPLICA IDENTITY FULL;` in the database, which forces Postgres to broadcast the ID of deleted rows to the client.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### 3. Next.js 15 Async Cookies
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+* **Problem:** The Google OAuth callback route threw a `TypeError: cookieStore.get is not a function`.
+* **Solution:** In Next.js 15, `cookies()` became an asynchronous function. I updated the route handler in `app/auth/callback/route.ts` to `await cookies()` before accessing the cookie store.
+
+### 4. Hydration Mismatches
+
+* **Problem:** Browser extensions (like ColorZilla) were injecting code into the HTML, causing Next.js hydration warnings in the console.
+* **Solution:** I added `suppressHydrationWarning={true}` to the `<body>` tag in `layout.tsx` to safely ignore these third-party attribute mismatches.
+
+---
+
+## 📄 License
+
+This project is open-source and available under the MIT License.
