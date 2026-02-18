@@ -21,7 +21,6 @@ export default function BookmarkManager({ user }: { user: User }) {
   const [url, setUrl] = useState('')
   const [loading, setLoading] = useState(false)
   const [search, setSearch] = useState('')
-  const [status, setStatus] = useState('CONNECTING')
 
   useEffect(() => {
     const fetchBookmarks = async () => {
@@ -44,7 +43,7 @@ export default function BookmarkManager({ user }: { user: User }) {
         schema: 'public', 
         table: 'bookmarks' 
       }, (payload) => {
-        console.log('⚡ Event Received:', payload)
+        console.log('Event Received:', payload)
 
         if (payload.eventType === 'INSERT') {
           const newRow = payload.new as Bookmark
@@ -57,8 +56,7 @@ export default function BookmarkManager({ user }: { user: User }) {
         }
       })
       .subscribe((status) => {
-        console.log(`🔌 Realtime Status: ${status}`)
-        setStatus(status)
+        console.log(`Realtime Status: ${status}`)
       })
 
     return () => {
